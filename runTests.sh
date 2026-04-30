@@ -31,6 +31,7 @@ testList["$Script:basic"]='[ $(./JoinBy.sh , 5 6 7) == "5,6,7" ]'
 testList["$Script:noarg"]='[ -z $(./JoinBy.sh) ]'
 testList["$Script:delim-only"]='[ -z $(./JoinBy.sh ,) ]'
 testList["$Script:no-join"]='[ $(./JoinBy.sh , 5) == "5" ]'
+testList["$Script:stdin"]='[ $(echo -e "4\n5\n6" | ./JoinBy.sh , ) == "4,5,6" ]'
 Script="CheckDependency"
 testList["$Script:basic"]='./CheckDependency.sh ls'
 testList["$Script:noarg"]='! ./CheckDependency.sh 2> /dev/null'
@@ -148,7 +149,8 @@ while read -r key; do
 		! [[ $key =~ "$TargetScript" ]] && continue;
 	fi
     #Test in the command line call configuration
-	if eval "${testList[${key}]}"; then
+    # :| is used to prevent inheriting the while loops stdin
+    if : | eval "${testList[${key}]}"; then
 	    [ $VERBOSE -eq 1 ] && >&2 echo -e "[${GREEN}PASS${NC}] $key"
         ((PassCount[$script]++))
     else
@@ -157,7 +159,7 @@ while read -r key; do
     fi
     #Test in the sourced configuration
     cmd="( cd ..; source functions/$script.sh; ${testList[${key}]/.\/$script.sh/$script} 2>/dev/null; )";
-    if eval "$cmd"; then
+    if : | eval "$cmd"; then
 	    [ $VERBOSE -eq 1 ] && >&2 echo -e "[${GREEN}PASS${NC}] $key:sourced"
         ((PassCount[$script]++))
     else
